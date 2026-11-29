@@ -354,7 +354,7 @@ export default function AboutPage() {
                 key={index}
                 type="button"
                 onClick={() => setSelectedImage(item)}
-                className="group overflow-hidden rounded-xl border border-border/60 bg-card/70 shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-sm"
+                className="group overflow-hidden rounded-xl border border-border/60 bg-card/70 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-sm"
               >
                 <div className="aspect-square overflow-hidden">
                   <Image
