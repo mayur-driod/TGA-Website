@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
+import { Analytics } from "@vercel/analytics/next";
 import { auth } from "@/lib/auth";
 import { SessionProvider } from "@/components/auth/SessionProvider";
 import Navbar from "@/components/layout/Navbar";
@@ -34,6 +35,7 @@ export default async function RootLayout({
           <div className="flex-1">{children}</div>
           <Footer />
         </SessionProvider>
+        <Analytics />
       </body>
     </html>
   );
