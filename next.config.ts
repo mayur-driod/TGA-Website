@@ -13,6 +13,11 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: "https",
+        hostname: "raw.githubusercontent.com",
+        pathname: "/alchaincyf/huashu-bird-sticker/**",
+      },
+      {
+        protocol: "https",
         hostname: "api.dicebear.com",
       },
       {
