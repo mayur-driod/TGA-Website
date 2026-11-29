@@ -6,12 +6,15 @@ import { useEffect, useMemo, useState, type FormEvent } from "react"
 import {
   ArrowDownRight,
   ArrowUpRight,
+  Award,
   Bird,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
+  Crown,
   ExternalLink,
   Leaf,
+  Medal,
   Search,
   Users,
 } from "lucide-react"
@@ -21,7 +24,7 @@ import ObservationCard from "@/components/biodiversity/ObservationCard"
 import { EmptyState, ErrorState, LoadingState } from "@/components/biodiversity/BiodiversityStates"
 import SectionLabel from "@/components/common/SectionLabel"
 import { INATURALIST_PROJECT_URL } from "@/lib/constants"
-import type { INatObservation, INatStats } from "@/lib/types"
+import type { INatObservation, INatObserver, INatStats } from "@/lib/types"
 import { formatMonth } from "@/components/biodiversity/observation-utils"
 import {
   BIRD_STICKER_REPOSITORY_URL,
@@ -53,6 +56,264 @@ type ObservationResponse = {
 
 type ApiError = {
   error?: string
+}
+
+function getObserverInitials(name: string) {
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part.charAt(0))
+      .join("")
+      .toUpperCase() || "?"
+  )
+}
+
+function ObserverAvatar({
+  observer,
+  size = "size-14",
+}: {
+  observer: INatObserver["user"]
+  size?: "size-11" | "size-14" | "size-16"
+}) {
+  const [imageFailed, setImageFailed] = useState(false)
+  const name = observer.name || observer.login
+
+  return (
+    <div
+      className={`relative ${size} shrink-0 overflow-hidden rounded-full border border-border bg-muted`}
+    >
+      {observer.icon_url && !imageFailed ? (
+        <Image
+          src={observer.icon_url}
+          alt=""
+          fill
+          sizes={size === "size-16" ? "64px" : "56px"}
+          className="object-cover"
+          onError={() => setImageFailed(true)}
+        />
+      ) : (
+        <span className="flex size-full items-center justify-center bg-primary/10 text-sm font-semibold text-primary">
+          {getObserverInitials(name)}
+        </span>
+      )}
+    </div>
+  )
+}
+
+function LeaderboardCard({
+  observer,
+  rank,
+}: {
+  observer: INatObserver
+  rank: number
+}) {
+  const name = observer.user.name || observer.user.login
+  const placeStyles =
+    rank === 1
+      ? {
+          avatarRing: "ring-primary/25",
+          block: "h-24 border-primary/25 bg-primary/20 text-primary sm:h-32",
+          value: "text-primary",
+        }
+      : rank === 2
+        ? {
+            avatarRing: "ring-secondary/70",
+            block: "h-20 border-secondary bg-secondary/70 text-secondary-foreground sm:h-24",
+            value: "text-secondary-foreground",
+          }
+        : {
+            avatarRing: "ring-border",
+            block: "h-16 border-border bg-muted text-muted-foreground sm:h-20",
+            value: "text-muted-foreground",
+          }
+
+  return (
+    <li
+      aria-label={`Rank ${rank}: ${name}, ${observer.observation_count.toLocaleString("en-IN")} observations`}
+      className={`relative flex min-w-0 flex-1 flex-col items-center text-center ${
+        rank === 1 ? "order-2 -translate-y-3" : rank === 2 ? "order-1" : "order-3"
+      }`}
+    >
+      <div className={`relative rounded-full p-1.5 ring-4 ${placeStyles.avatarRing}`}>
+        <ObserverAvatar observer={observer.user} size={rank === 1 ? "size-16" : "size-14"} />
+        <span className="absolute -bottom-1 -right-1 flex size-7 items-center justify-center rounded-full border-2 border-background bg-card shadow-sm">
+          {rank === 1 ? (
+            <Crown className={`size-4 ${placeStyles.value}`} aria-hidden />
+          ) : rank === 2 ? (
+            <Medal className={`size-4 ${placeStyles.value}`} aria-hidden />
+          ) : (
+            <Award className={`size-4 ${placeStyles.value}`} aria-hidden />
+          )}
+        </span>
+      </div>
+      <a
+        href={`https://www.inaturalist.org/people/${encodeURIComponent(observer.user.login)}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mt-3 flex max-w-full items-center justify-center gap-1 text-sm font-semibold text-foreground hover:text-primary"
+        title={name}
+      >
+        <span className="max-w-32 truncate">{name}</span>
+        <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+      </a>
+      <span className={`mt-1 text-sm font-semibold tabular-nums ${placeStyles.value}`}>
+        {observer.observation_count.toLocaleString("en-IN")}
+      </span>
+      <span className="text-xs text-muted-foreground">
+        observations · {observer.species_count.toLocaleString("en-IN")} species
+      </span>
+      <div
+        aria-hidden="true"
+        className={`mt-3 w-full max-w-40 rounded-t-xl border border-b-0 ${placeStyles.block}`}
+      >
+        <span className="flex h-8 items-center justify-center text-lg font-bold tabular-nums">
+          {rank}
+        </span>
+      </div>
+    </li>
+  )
+}
+
+function MobileChampionCard({ observer }: { observer: INatObserver }) {
+  const name = observer.user.name || observer.user.login
+
+  return (
+    <li className="rounded-3xl border border-primary/25 bg-linear-to-br from-primary/10 via-card to-accent/40 p-4 shadow-sm">
+      <div className="flex items-center gap-4">
+        <div className="relative">
+          <div className="rounded-full bg-primary/15 p-1">
+            <ObserverAvatar observer={observer.user} size="size-16" />
+          </div>
+          <span className="absolute -bottom-1 -right-1 flex size-7 items-center justify-center rounded-full border-2 border-card bg-primary text-primary-foreground">
+            <Crown className="size-3.5" aria-hidden />
+          </span>
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="inline-flex items-center gap-1.5 rounded-full bg-primary px-2.5 py-1 text-[11px] font-semibold text-primary-foreground">
+            <Crown className="size-3" aria-hidden />
+            Campus leader
+          </p>
+          <a
+            href={`https://www.inaturalist.org/people/${encodeURIComponent(observer.user.login)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-2 flex items-center gap-1 text-lg font-semibold text-foreground hover:text-primary"
+          >
+            <span className="truncate">{name}</span>
+            <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+          </a>
+          <p className="truncate text-sm text-muted-foreground">@{observer.user.login}</p>
+        </div>
+      </div>
+      <div className="mt-4 grid grid-cols-2 gap-2">
+        <div className="rounded-2xl bg-background/80 px-3 py-2">
+          <p className="text-lg font-semibold tabular-nums text-foreground">
+            {observer.observation_count.toLocaleString("en-IN")}
+          </p>
+          <p className="text-xs text-muted-foreground">Observations</p>
+        </div>
+        <div className="rounded-2xl bg-background/80 px-3 py-2">
+          <p className="text-lg font-semibold tabular-nums text-foreground">
+            {observer.species_count.toLocaleString("en-IN")}
+          </p>
+          <p className="text-xs text-muted-foreground">Species</p>
+        </div>
+      </div>
+    </li>
+  )
+}
+
+function MobileLeaderboardCard({
+  observer,
+  rank,
+}: {
+  observer: INatObserver
+  rank: 2 | 3
+}) {
+  const name = observer.user.name || observer.user.login
+  const isRunnerUp = rank === 2
+
+  return (
+    <li
+      className={`rounded-2xl border p-3 ${
+        isRunnerUp ? "border-secondary bg-secondary/40" : "border-border bg-card"
+      }`}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-background/80 px-2.5 py-1 text-xs font-semibold text-foreground">
+          {isRunnerUp ? (
+            <Medal className="size-3.5 text-primary" aria-hidden />
+          ) : (
+            <Award className="size-3.5 text-muted-foreground" aria-hidden />
+          )}
+          {rank === 2 ? "2nd" : "3rd"}
+        </span>
+        <ObserverAvatar observer={observer.user} size="size-11" />
+      </div>
+      <a
+        href={`https://www.inaturalist.org/people/${encodeURIComponent(observer.user.login)}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mt-3 flex min-h-10 items-start gap-1 text-sm font-semibold text-foreground hover:text-primary"
+      >
+        <span className="line-clamp-2 min-w-0">{name}</span>
+        <ExternalLink className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+      </a>
+      <p className="mt-2 text-xs text-muted-foreground">
+        <span className="font-semibold tabular-nums text-foreground">
+          {observer.observation_count.toLocaleString("en-IN")}
+        </span>{" "}
+        observations
+      </p>
+      <p className="text-xs text-muted-foreground">
+        <span className="font-semibold tabular-nums text-foreground">
+          {observer.species_count.toLocaleString("en-IN")}
+        </span>{" "}
+        species
+      </p>
+    </li>
+  )
+}
+
+function LeaderboardRow({
+  observer,
+  rank,
+}: {
+  observer: INatObserver
+  rank: number
+}) {
+  const name = observer.user.name || observer.user.login
+
+  return (
+    <li className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-background/80 p-3">
+      <span className="w-7 shrink-0 text-center text-xs font-semibold tabular-nums text-muted-foreground">
+        {rank}
+      </span>
+      <ObserverAvatar observer={observer.user} size="size-11" />
+      <div className="min-w-0 flex-1">
+        <a
+          href={`https://www.inaturalist.org/people/${encodeURIComponent(observer.user.login)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block truncate text-sm font-medium text-foreground hover:text-primary"
+        >
+          {name}
+        </a>
+        <p className="truncate text-xs text-muted-foreground">
+          @{observer.user.login}
+        </p>
+      </div>
+      <div className="shrink-0 text-right">
+        <p className="text-sm font-semibold tabular-nums text-foreground">
+          {observer.observation_count.toLocaleString("en-IN")}
+        </p>
+        <p className="text-[10px] text-muted-foreground">observations</p>
+      </div>
+    </li>
+  )
 }
 
 async function readJson<T>(response: Response): Promise<T> {
@@ -114,7 +375,7 @@ function BiodiversityStats({
         ))}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr_1fr]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
         <section className="rounded-2xl border border-border bg-card/90 p-5">
           <SectionLabel>Taxonomic mix</SectionLabel>
           <h3 className="mt-2 text-lg font-semibold text-foreground">Life recorded</h3>
@@ -181,39 +442,102 @@ function BiodiversityStats({
           ) : null}
         </section>
 
-        <section className="rounded-2xl border border-border bg-card/90 p-5">
-          <SectionLabel>Community</SectionLabel>
-          <h3 className="mt-2 text-lg font-semibold text-foreground">Leading observers</h3>
-          {stats.topObservers.length ? (
-            <ol className="mt-3 divide-y divide-border">
-              {stats.topObservers.map((observer, index) => (
-                <li key={observer.user.id} className="flex items-center gap-3 py-3">
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
-                    {index + 1}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <a
-                      href={`https://www.inaturalist.org/people/${encodeURIComponent(observer.user.login)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="block truncate text-sm font-medium text-foreground hover:text-primary"
-                    >
-                      {observer.user.name || observer.user.login}
-                    </a>
-                    <p className="text-xs text-muted-foreground">
-                      {observer.observation_count.toLocaleString("en-IN")} observations ·{" "}
-                      {observer.species_count.toLocaleString("en-IN")} species
-                    </p>
-                  </div>
-                  <ExternalLink className="size-3.5 text-muted-foreground" aria-hidden />
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="mt-4 text-sm text-muted-foreground">Observer totals are not available yet.</p>
-          )}
-        </section>
       </div>
+
+      <section className="relative isolate overflow-hidden rounded-3xl border border-primary/15 bg-gradient-to-br from-primary/8 via-card to-secondary/60 p-5 shadow-sm sm:p-7">
+        <div className="pointer-events-none absolute -right-12 -top-16 size-56 rounded-full bg-accent/50 blur-3xl" />
+        <div className="relative">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <SectionLabel>Community leaderboard</SectionLabel>
+              <h3 className="mt-2 text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+                The campus field-notes podium
+              </h3>
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+                Meet the observers leading the iNaturalist project. Every
+                sighting adds another clue to our shared campus field guide.
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2 self-start whitespace-nowrap rounded-full border border-border bg-background/80 px-3 py-2 text-xs font-medium text-foreground sm:self-auto">
+              <Users className="size-4 text-primary" aria-hidden />
+              {stats.totalObservers.toLocaleString("en-IN")} project observers
+            </div>
+          </div>
+
+          {stats.topObservers.length ? (
+            <>
+              <ol
+                aria-label="Leading iNaturalist project observer"
+                className="mx-auto mt-6 grid max-w-2xl gap-3 md:hidden"
+              >
+                <MobileChampionCard observer={stats.topObservers[0]} />
+              </ol>
+              {stats.topObservers.length > 1 ? (
+                <ol
+                  aria-label="Second and third place iNaturalist project observers"
+                  start={2}
+                  className="mx-auto mt-3 grid max-w-2xl grid-cols-2 gap-3 md:hidden"
+                >
+                  {stats.topObservers.slice(1, 3).map((observer, index) => (
+                    <MobileLeaderboardCard
+                      key={observer.user.id}
+                      observer={observer}
+                      rank={index === 0 ? 2 : 3}
+                    />
+                  ))}
+                </ol>
+              ) : null}
+              <ol
+                aria-label="Top three iNaturalist project observers"
+                className="mx-auto mt-8 hidden max-w-5xl grid-cols-3 items-end gap-4 md:grid"
+              >
+                {stats.topObservers.slice(0, 3).map((observer, index) => (
+                  <LeaderboardCard
+                    key={observer.user.id}
+                    observer={observer}
+                    rank={index + 1}
+                  />
+                ))}
+              </ol>
+              <div
+                aria-hidden="true"
+                className="mx-auto -mt-px hidden h-3 max-w-5xl rounded-b-lg border border-border bg-secondary/70 shadow-inner md:block"
+              />
+              {stats.topObservers.length > 3 ? (
+                <>
+                  <div className="mx-auto mt-6 flex max-w-5xl items-center gap-3">
+                    <span className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                      Also on the board
+                    </span>
+                    <span className="h-px flex-1 bg-border" />
+                  </div>
+                  <ol
+                    start={4}
+                    className="mx-auto mt-3 grid max-w-5xl gap-2 sm:grid-cols-2 xl:grid-cols-3"
+                  >
+                    {stats.topObservers.slice(3).map((observer, index) => (
+                      <LeaderboardRow
+                        key={observer.user.id}
+                        observer={observer}
+                        rank={index + 4}
+                      />
+                    ))}
+                  </ol>
+                </>
+              ) : null}
+            </>
+          ) : (
+            <p className="mt-5 rounded-2xl border border-border bg-background/70 p-4 text-sm text-muted-foreground">
+              Observer totals are not available yet.
+            </p>
+          )}
+
+          <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
+            Rankings reflect observations in this project, not expertise or
+            identification quality. Every thoughtful contribution matters.
+          </p>
+        </div>
+      </section>
     </div>
   )
 }
@@ -322,9 +646,10 @@ export default function BiodiversityExplorer({
     : 1
 
   return (
-    <main>
-      <section className="relative overflow-hidden border-b border-border bg-primary/5 px-4 py-12 md:px-8 md:py-16 lg:px-12">
+    <main className="overflow-hidden">
+      <section className="relative isolate overflow-hidden border-b border-border bg-linear-to-br from-primary/8 via-background to-secondary/60 px-4 py-12 md:px-8 md:py-16 lg:px-12">
         <div className="pointer-events-none absolute -right-20 -top-20 size-72 rounded-full bg-primary/10 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 -left-20 size-64 rounded-full bg-accent/50 blur-3xl" />
         <div className="relative mx-auto grid w-full max-w-7xl items-center gap-8 md:grid-cols-[1fr_auto]">
           <div>
             <SectionLabel>Campus field notes</SectionLabel>
@@ -340,7 +665,7 @@ export default function BiodiversityExplorer({
                 href={INATURALIST_PROJECT_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-10 items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90"
+                className="inline-flex min-h-10 items-center gap-2 rounded-full border border-border bg-background/80 px-4 py-2 text-sm font-medium text-foreground transition hover:bg-muted"
               >
                 Explore the iNaturalist project <ArrowUpRight className="size-4" aria-hidden />
               </a>
