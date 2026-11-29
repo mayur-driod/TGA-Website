@@ -22,6 +22,9 @@ export default function Footer() {
             <Link href="/blog" className="hover:text-foreground">
               Blog
             </Link>
+            <Link href="/biodiversity/contribute" className="hover:text-foreground">
+              Biodiversity contributions
+            </Link>
           </div>
         </div>
 
