@@ -1,7 +1,6 @@
 "use client"
 
 import Image from "next/image"
-import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useMemo, useState, type FormEvent } from "react"
 import {
@@ -662,13 +661,6 @@ export default function BiodiversityExplorer({
               observed across our campus by the community.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Link
-                href="/biodiversity/contribute"
-                className="inline-flex min-h-10 items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90"
-              >
-                Contribute to campus biodiversity
-                <ArrowUpRight className="size-4" aria-hidden />
-              </Link>
               <a
                 href={INATURALIST_PROJECT_URL}
                 target="_blank"
