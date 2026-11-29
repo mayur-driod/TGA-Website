@@ -260,7 +260,7 @@ export default function AboutPage() {
                 alt="Our story — Green Alliance origins"
                 width={500}
                 height={625}
-                className="aspect-4/5 w-full object-cover object-center"
+                className="aspect-[4/5] w-full object-cover object-center"
               />
             </div>
           </div>
