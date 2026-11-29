@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { SiGithub } from "react-icons/si"
 
 export default function Footer() {
   return (
@@ -57,6 +58,16 @@ export default function Footer() {
                 <path d="M12 16v-3.1a2 2 0 0 1 4 0V16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
                 <line x1="12" y1="10.5" x2="12" y2="16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
               </svg>
+            </Link>
+            <Link
+              href="https://github.com/mayur-driod/TGA-Website"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="The Green Alliance website on GitHub"
+              title="GitHub repository"
+              className="inline-flex rounded-md p-1.5 transition-colors hover:bg-primary/10 hover:text-foreground"
+            >
+              <SiGithub className="size-4" aria-hidden="true" />
             </Link>
           </div>
         </div>
