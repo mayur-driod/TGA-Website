@@ -195,7 +195,7 @@ export default function AboutPage() {
     <main className="relative overflow-hidden pb-4">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
         <div className="absolute -left-24 top-28 h-64 w-64 rounded-full bg-primary/12 blur-3xl" />
-        <div className="absolute -right-28 top-136 h-72 w-72 rounded-full bg-teal-100/50 blur-3xl" />
+        <div className="absolute -right-28 top-[34rem] h-72 w-72 rounded-full bg-teal-100/50 blur-3xl" />
         <div className="absolute bottom-20 left-1/3 h-60 w-60 rounded-full bg-amber-100/55 blur-3xl" />
       </div>
 
