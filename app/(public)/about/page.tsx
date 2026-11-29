@@ -100,9 +100,9 @@ const GALLERY_ITEMS = [
   { caption: "Campus bird walk", src:"/assets/photos/garbageCollection.jpg" },
   { caption: "Clean-up drive", src: "/assets/photos/UniPic.JPG" },
   { caption: "Species spotting", src: "/assets/photos/pointing.jpeg" },
-  { caption: "Our story — Green Alliance origins", src: "/assets/photos/Hands Together.JPG" },
+  { caption: "Our story — Green Alliance origins", src: "/assets/photos/Hands Together.jpg" },
   { caption: "Awareness stall", src: "/assets/photos/Santhe.jpeg" },
-  { caption: "Community event", src: "/assets/photos/Photo GBBC 2026 RVU.JPG" },
+  { caption: "Community event", src: "/assets/photos/Photo GBBC 2026 RVU.jpg" },
 ] as const
 
 const STATS = [
