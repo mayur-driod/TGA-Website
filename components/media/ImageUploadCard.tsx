@@ -1,7 +1,7 @@
 "use client"
 
 import Image from "next/image"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { Crop, ImagePlus, Loader2, Trash2, UploadCloud } from "lucide-react"
 
 import UploadDialog from "@/components/media/UploadDialog"
@@ -81,18 +81,22 @@ export default function ImageUploadCard({
   onSuccess,
   onDelete,
 }: ImageUploadCardProps) {
-  const [imageUrl, setImageUrl] = useState<string | null>(currentImage ?? null)
   const [banner, setBanner] = useState<BannerState>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   const [initialImageUrl, setInitialImageUrl] = useState<string | null>(null)
-  const [initialFile, setInitialFile] = useState<File | null>(null)
   const [isDragActive, setIsDragActive] = useState(false)
+  const seededFileUrlRef = useRef<string | null>(null)
+  const propImageUrl = currentImage ?? null
+  const [imageState, setImageState] = useState({ source: propImageUrl, displayed: propImageUrl })
 
-  useEffect(() => {
-    setImageUrl(currentImage ?? null)
-  }, [currentImage])
+  if (imageState.source !== propImageUrl) {
+    setImageState({ source: propImageUrl, displayed: propImageUrl })
+  }
+
+  const imageUrl = imageState.displayed
+  const setImageUrl = (displayed: string | null) => setImageState({ source: propImageUrl, displayed })
 
   useEffect(() => {
     if (!banner) {
@@ -107,6 +111,14 @@ export default function ImageUploadCard({
       window.clearTimeout(timer)
     }
   }, [banner])
+
+  useEffect(() => {
+    return () => {
+      if (seededFileUrlRef.current) {
+        URL.revokeObjectURL(seededFileUrlRef.current)
+      }
+    }
+  }, [])
 
   const normalizedPublicId = useMemo(() => normalizePublicId(publicId, folder ?? null), [folder, publicId])
   const isCompact = size === "compact"
@@ -124,8 +136,29 @@ export default function ImageUploadCard({
     }
 
     setInitialImageUrl(seededImage ?? null)
-    setInitialFile(seededFile ?? null)
+    if (seededFileUrlRef.current) {
+      URL.revokeObjectURL(seededFileUrlRef.current)
+      seededFileUrlRef.current = null
+    }
+    if (seededFile) {
+      const objectUrl = URL.createObjectURL(seededFile)
+      seededFileUrlRef.current = objectUrl
+      setInitialImageUrl(objectUrl)
+    }
     setDialogOpen(true)
+  }
+
+  const handleDialogOpenChange = (open: boolean) => {
+    setDialogOpen(open)
+    if (open) {
+      return
+    }
+
+    setInitialImageUrl(null)
+    if (seededFileUrlRef.current) {
+      URL.revokeObjectURL(seededFileUrlRef.current)
+      seededFileUrlRef.current = null
+    }
   }
 
   const runDelete = async () => {
@@ -261,25 +294,25 @@ export default function ImageUploadCard({
         </CardFooter>
       </Card>
 
-      <UploadDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        title={title}
-        description={description}
-        publicId={normalizedPublicId ?? publicId}
-        folder={folder}
-        aspect={aspect}
-        maxSizeMB={maxSizeMB}
-        allowedTypes={allowedTypes}
-        initialImageUrl={initialImageUrl}
-        initialFile={initialFile}
-        onSuccess={(payload) => {
-          setImageUrl(payload.url)
-          setBanner({ type: "success", message: "Image uploaded successfully." })
-          onSuccess?.(payload)
-        }}
-        onError={(message) => setBanner({ type: "error", message })}
-      />
+      {dialogOpen ? (
+        <UploadDialog
+          onOpenChange={handleDialogOpenChange}
+          title={title}
+          description={description}
+          publicId={normalizedPublicId ?? publicId}
+          folder={folder}
+          aspect={aspect}
+          maxSizeMB={maxSizeMB}
+          allowedTypes={allowedTypes}
+          initialImageUrl={initialImageUrl}
+          onSuccess={(payload) => {
+            setImageUrl(payload.url)
+            setBanner({ type: "success", message: "Image uploaded successfully." })
+            onSuccess?.(payload)
+          }}
+          onError={(message) => setBanner({ type: "error", message })}
+        />
+      ) : null}
 
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <DialogContent>

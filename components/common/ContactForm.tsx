@@ -1,6 +1,6 @@
 "use client"
 
-import { FormEvent, useEffect, useMemo, useState } from "react"
+import { FormEvent, useMemo, useState } from "react"
 import { useSession } from "next-auth/react"
 
 import { CONTACT_EMAIL } from "@/lib/constants"
@@ -25,7 +25,7 @@ const INITIAL_FORM: ContactPayload = {
 }
 
 export default function ContactForm() {
-  const { data: session, status: sessionStatus } = useSession()
+  const { data: session } = useSession()
   const sessionDefaults = useMemo(
     () => ({
       name: session?.user?.name ?? "",
@@ -34,31 +34,21 @@ export default function ContactForm() {
     [session?.user?.name, session?.user?.email],
   )
 
-  const [form, setForm] = useState<ContactPayload>(() => ({
-    ...INITIAL_FORM,
-    name: sessionDefaults.name,
-    email: sessionDefaults.email,
-  }))
+  const [form, setForm] = useState<ContactPayload>(INITIAL_FORM)
+  const [profileFieldsEdited, setProfileFieldsEdited] = useState({ name: false, email: false })
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [status, setStatus] = useState<{ type: "idle" | "success" | "error"; message: string }>({
     type: "idle",
     message: "",
   })
 
-  useEffect(() => {
-    if (sessionStatus !== "authenticated") {
-      return
-    }
-
-    setForm((prev) => ({
-      ...prev,
-      name: prev.name || sessionDefaults.name,
-      email: prev.email || sessionDefaults.email,
-    }))
-  }, [sessionDefaults.email, sessionDefaults.name, sessionStatus])
-
   const setField = <K extends keyof ContactPayload>(key: K, value: ContactPayload[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }))
+  }
+
+  const setProfileField = (key: "name" | "email", value: string) => {
+    setField(key, value)
+    setProfileFieldsEdited((prev) => ({ ...prev, [key]: true }))
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -70,7 +60,11 @@ export default function ContactForm() {
       const response = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          ...form,
+          name: profileFieldsEdited.name ? form.name : sessionDefaults.name,
+          email: profileFieldsEdited.email ? form.email : sessionDefaults.email,
+        }),
       })
 
       const data = (await response.json()) as { message?: string }
@@ -83,12 +77,12 @@ export default function ContactForm() {
         return
       }
 
-      setStatus({ type: "success", message: "Message sent. We will get back to you soon." })
-      setForm({
-        ...INITIAL_FORM,
-        name: sessionDefaults.name,
-        email: sessionDefaults.email,
+      setStatus({
+        type: "success",
+        message: data.message ?? "Message sent. We will get back to you soon.",
       })
+      setForm(INITIAL_FORM)
+      setProfileFieldsEdited({ name: false, email: false })
     } catch {
       setStatus({
         type: "error",
@@ -109,8 +103,8 @@ export default function ContactForm() {
           <input
             id="contact-name"
             type="text"
-            value={form.name}
-            onChange={(event) => setField("name", event.target.value)}
+            value={profileFieldsEdited.name ? form.name : sessionDefaults.name}
+            onChange={(event) => setProfileField("name", event.target.value)}
             required
             maxLength={100}
             className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring"
@@ -125,8 +119,8 @@ export default function ContactForm() {
           <input
             id="contact-email"
             type="email"
-            value={form.email}
-            onChange={(event) => setField("email", event.target.value)}
+            value={profileFieldsEdited.email ? form.email : sessionDefaults.email}
+            onChange={(event) => setProfileField("email", event.target.value)}
             required
             maxLength={254}
             className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring"

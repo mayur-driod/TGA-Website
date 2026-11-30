@@ -341,19 +341,18 @@ export default function TeamCard({ member, tone = "leadership", revealIndex = 0,
     member.imageUrl ??
     `https://api.dicebear.com/9.x/notionists/svg?seed=${encodeURIComponent(member.name)}&backgroundColor=0a1a0e,1a2e1e,0f1f13`
   const isRemotePortrait = /^https?:\/\//.test(portraitUrl)
-  const visibleSocials = member.socials.slice(0, 5)
 
   const shouldOpen = isTouchViewport && (touchSelectionContext ? touchSelectionContext.activeId === cardSelectionId : isTouchSelectedFallback)
   const cardDelay = isVisible && !prefersReducedMotion ? `${revealIndex * 60}ms` : "0ms"
 
   const socialLinks = useMemo(
     () =>
-      visibleSocials.map((social) => ({
+      member.socials.map((social) => ({
         ...social,
         href: getSocialHref(social.platform, social.url),
         label: getSocialLabel(social.platform),
       })),
-    [visibleSocials],
+    [member.socials],
   )
 
   const interactionState = shouldOpen ? "open" : "closed"
@@ -405,7 +404,12 @@ export default function TeamCard({ member, tone = "leadership", revealIndex = 0,
           className="object-cover grayscale brightness-80 transition-[filter,transform] duration-500 ease-out motion-reduce:transition-none group-hover/team:scale-[1.06] group-focus-visible/team:scale-[1.06] group-data-[state=open]/team:scale-[1.06] group-hover/team:grayscale-0 group-hover/team:brightness-100 group-focus-visible/team:grayscale-0 group-focus-visible/team:brightness-100 group-data-[state=open]/team:grayscale-0 group-data-[state=open]/team:brightness-100"
         />
         <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/35 via-transparent to-transparent" />
-        <div className="absolute left-3 top-3 z-20 flex max-w-[calc(100%-1.5rem)] flex-wrap gap-1.5">
+      </div>
+
+      <div
+        className={`relative z-20 border-t border-border/70 bg-background/92 p-3 ring-1 ring-transparent transition-[box-shadow,border-color] duration-500 ${tonePanelRing[tone]}`}
+      >
+        <div className="mb-2 flex flex-wrap gap-1.5">
           <Badge variant="outline" className={`px-2.5 py-1 text-[11px] uppercase tracking-widest shadow-sm ${toneBadges[tone]}`}>
             {toneLabels[tone]}
           </Badge>
@@ -418,63 +422,65 @@ export default function TeamCard({ member, tone = "leadership", revealIndex = 0,
             </Badge>
           ) : null}
         </div>
-      </div>
 
-      <div
-        className={`relative z-20 border-t border-border/70 bg-background/92 p-3 ring-1 ring-transparent transition-[box-shadow,border-color] duration-500 ${tonePanelRing[tone]}`}
-      >
         <div className="flex items-start justify-between gap-2">
-          <div>
-            <h3 className="text-[1.08rem] font-semibold leading-tight text-foreground">{member.name}</h3>
+          <div className="min-w-0">
+            <h3 className="break-words text-[1.08rem] font-semibold leading-tight text-foreground">{member.name}</h3>
             <p className="mt-1 text-[0.8rem] text-muted-foreground">{member.role}</p>
           </div>
-          <span className="mt-0.5 text-[10px] uppercase tracking-widest text-primary/75">
+          <span className="mt-0.5 shrink-0 text-[10px] uppercase tracking-widest text-primary/75">
             {isTouchViewport ? (shouldOpen ? "Open" : "Tap") : "Hover"}
           </span>
         </div>
 
-        <p className="mt-2 text-[12px] text-muted-foreground">
+        <p className="mt-2 break-words text-[12px] text-muted-foreground">
           {member.department}
           {member.year ? ` · ${member.year}` : ""}
         </p>
 
         <div className="mt-2 h-px bg-border/70" />
 
-        <div className="overflow-hidden transition-[max-height,opacity,padding-top] duration-400 ease-out motion-reduce:transition-none max-h-0 pt-0 opacity-0 group-hover/team:max-h-66 group-hover/team:pt-2 group-hover/team:opacity-100 group-focus-visible/team:max-h-66 group-focus-visible/team:pt-2 group-focus-visible/team:opacity-100 group-data-[state=open]/team:max-h-66 group-data-[state=open]/team:pt-2 group-data-[state=open]/team:opacity-100">
-          <p className="line-clamp-2 text-[13px] leading-[1.55] text-muted-foreground">{member.bio}</p>
+        {member.bio ? (
+          <p className="mt-2 break-words whitespace-pre-wrap text-[13px] leading-[1.55] text-muted-foreground">{member.bio}</p>
+        ) : null}
 
-          {member.focusAreas.length ? (
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {member.focusAreas.slice(0, 3).map((focus) => (
-                <Badge key={focus} variant="outline" className="rounded-full bg-background/80 text-[11px] text-muted-foreground">
-                  {focus}
-                </Badge>
-              ))}
+        <div className="grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-400 ease-out motion-reduce:transition-none group-hover/team:grid-rows-[1fr] group-hover/team:opacity-100 group-focus-visible/team:grid-rows-[1fr] group-focus-visible/team:opacity-100 group-data-[state=open]/team:grid-rows-[1fr] group-data-[state=open]/team:opacity-100">
+          <div className="min-h-0 overflow-hidden">
+            <div className="pt-2">
+              {member.focusAreas.length ? (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {member.focusAreas.map((focus) => (
+                    <Badge key={focus} variant="outline" className="rounded-full bg-background/80 text-[11px] text-muted-foreground">
+                      {focus}
+                    </Badge>
+                  ))}
+                </div>
+              ) : null}
+
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                {socialLinks.map((social, index) => (
+                  <a
+                    key={`${member.id}-${social.platform}-${index}`}
+                    href={social.href}
+                    target={social.platform === "email" ? undefined : "_blank"}
+                    rel={social.platform === "email" ? undefined : "noopener noreferrer"}
+                    title={social.label}
+                    onClick={(event) => {
+                      if (isTouchViewport) {
+                        event.stopPropagation()
+                      }
+                    }}
+                    className="relative z-30 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-background/90 text-primary opacity-0 translate-y-1 transition-[color,transform,border-color,opacity] duration-300 hover:-translate-y-1 hover:border-primary/40 hover:text-foreground focus-visible:-translate-y-1 focus-visible:border-primary/40 focus-visible:text-foreground focus-visible:outline-none group-hover/team:translate-y-0 group-hover/team:opacity-100 group-focus-visible/team:translate-y-0 group-focus-visible/team:opacity-100 group-data-[state=open]/team:translate-y-0 group-data-[state=open]/team:opacity-100"
+                    style={{ transitionDelay: `${index * 70}ms` }}
+                    aria-label={`${member.name} on ${social.label}`}
+                  >
+                    <SocialGlyph platform={social.platform} />
+                  </a>
+                ))}
+
+                {socialLinks.length === 0 ? <span className="text-[12px] text-muted-foreground">No links added yet</span> : null}
+              </div>
             </div>
-          ) : null}
-
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            {socialLinks.map((social, index) => (
-              <a
-                key={`${member.id}-${social.platform}-${index}`}
-                href={social.href}
-                target={social.platform === "email" ? undefined : "_blank"}
-                rel={social.platform === "email" ? undefined : "noopener noreferrer"}
-                title={social.label}
-                onClick={(event) => {
-                  if (isTouchViewport) {
-                    event.stopPropagation()
-                  }
-                }}
-                className="relative z-30 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-background/90 text-primary opacity-0 translate-y-1 transition-[color,transform,border-color,opacity] duration-300 hover:-translate-y-1 hover:border-primary/40 hover:text-foreground focus-visible:-translate-y-1 focus-visible:border-primary/40 focus-visible:text-foreground focus-visible:outline-none group-hover/team:translate-y-0 group-hover/team:opacity-100 group-focus-visible/team:translate-y-0 group-focus-visible/team:opacity-100 group-data-[state=open]/team:translate-y-0 group-data-[state=open]/team:opacity-100"
-                style={{ transitionDelay: `${index * 70}ms` }}
-                aria-label={`${member.name} on ${social.label}`}
-              >
-                <SocialGlyph platform={social.platform} />
-              </a>
-            ))}
-
-            {socialLinks.length === 0 ? <span className="text-[12px] text-muted-foreground">No links added yet</span> : null}
           </div>
         </div>
       </div>
