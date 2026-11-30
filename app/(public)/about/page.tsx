@@ -20,12 +20,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import Image from "next/image"
 
-/**
- * ---------------------------------------------------------------------------
- * Static content — swap in real copy / photo URLs whenever they're ready.
- * Image slots below render a placeholder until `src` is provided.
- * ---------------------------------------------------------------------------
- */
+/** Static content used by the About page. */
 
 const ABOUT_SECTION_LINKS = [
   {
@@ -75,24 +70,28 @@ const PILLARS = [
 
 const MILESTONES = [
   {
-    date: "Jan 2026",
-    title: "The Green Alliance is founded",
-    description: "A small group of students starts with a single weekend birdwalk.",
+    date: "2024",
+    title: "Three students start The Green Alliance",
+    description:
+      "Founded by three Environmental Science majors from the School of Liberal Arts and Sciences (SOLAS) at RV University.",
   },
   {
-    date: "Mar 2026",
-    title: "First campus clean drive",
-    description: "20+ volunteers clear waste along the RV University green belt.",
+    date: "Learning outdoors",
+    title: "Birds open a window into campus biodiversity",
+    description:
+      "Birdwatching walks invite students to observe local nature and share sightings through eBird and the Wildlife of RV University iNaturalist project.",
   },
   {
-    date: "Jun 2026",
-    title: "eBird hotspot registered",
-    description: "Campus sightings start feeding into a shared, public species record.",
+    date: "Taking action",
+    title: "Curiosity grows into community action",
+    description:
+      "Cleanups, expert talks, awareness campaigns, and biodiversity documentation give students different ways to care for their surroundings.",
   },
   {
-    date: "Sep 2026",
-    title: "Committees formalized",
-    description: "Outreach, events, and content committees stood up to scale the work.",
+    date: "Today",
+    title: "An open invitation to get involved",
+    description:
+      "TGA brings students together to learn, volunteer, and collaborate, whether they are new to conservation or already active in it.",
   },
 ] as const
 
@@ -238,23 +237,25 @@ export default function AboutPage() {
             <div>
               <SectionLabel className="text-forest-700">Our Story</SectionLabel>
               <h2 className="mt-2 text-2xl font-semibold tracking-tight text-foreground md:text-3xl">
-                Started on one walk, still going one walk at a time
+                Three students, one shared commitment
               </h2>
               <div className="mt-4 space-y-3 text-sm leading-relaxed text-muted-foreground md:text-base">
                 <p>
-                  The Green Alliance began with a handful of students who kept ending up at
-                  the same spot on campus, binoculars in hand, before their first class. What
-                  started as an informal walk turned into a standing group, then a club.
+                  The Green Alliance (TGA) was founded in 2024 by three Environmental
+                  Science majors from the School of Liberal Arts and Sciences (SOLAS) at
+                  RV University. They wanted to make environmental engagement a shared
+                  part of student life.
                 </p>
                 <p>
-                  Today we run birdwatching sessions, campus clean drives, and awareness
-                  campaigns — all led by students, for students, with a shared belief that
-                  paying attention to the environment around you is the first step to caring
-                  for it.
+                  Since then, that interest has taken shape through birdwatching walks,
+                  biodiversity documentation, cleanups, talks, and awareness campaigns.
+                  eBird and iNaturalist connect observations from campus to wider
+                  community records.
                 </p>
                 <p>
-                  We&apos;re small on purpose. Every walk, drive, and event is something a
-                  member proposed and ran themselves.
+                  Today, TGA brings students together to learn from the nature around them
+                  and turn curiosity into practical care — one observation, conversation,
+                  and action at a time.
                 </p>
               </div>
             </div>
@@ -315,7 +316,7 @@ export default function AboutPage() {
         <div className="mx-auto w-full max-w-7xl rounded-3xl border border-primary/15 bg-linear-to-b from-primary/6 via-secondary/20 to-background p-4 md:p-6">
           <SectionLabel className="text-primary">Milestones</SectionLabel>
           <h2 className="mt-2 text-2xl font-semibold tracking-tight text-foreground md:text-3xl">
-            A short history so far
+            A shared effort, built over time
           </h2>
 
           <ol className="relative mt-8 space-y-8 border-l border-primary/20 pl-6">
