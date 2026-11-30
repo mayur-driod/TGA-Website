@@ -25,7 +25,6 @@ type UploadSuccessPayload = {
 }
 
 type UploadDialogProps = {
-  open: boolean
   onOpenChange: (open: boolean) => void
   title: string
   description?: string
@@ -34,7 +33,6 @@ type UploadDialogProps = {
   aspect?: number
   maxSizeMB?: number
   allowedTypes?: readonly string[]
-  initialFile?: File | null
   initialImageUrl?: string | null
   onSuccess: (payload: UploadSuccessPayload) => void
   onError?: (message: string) => void
@@ -101,7 +99,6 @@ function uploadWithProgress({
 }
 
 export default function UploadDialog({
-  open,
   onOpenChange,
   title,
   description,
@@ -110,14 +107,13 @@ export default function UploadDialog({
   aspect = 1,
   maxSizeMB = DEFAULT_MAX_UPLOAD_SIZE_MB,
   allowedTypes = DEFAULT_ALLOWED_IMAGE_TYPES,
-  initialFile,
   initialImageUrl,
   onSuccess,
   onError,
 }: UploadDialogProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const objectUrlRef = useRef<string | null>(null)
-  const [sourceImage, setSourceImage] = useState<string | null>(null)
+  const [sourceImage, setSourceImage] = useState<string | null>(initialImageUrl ?? null)
   const [error, setError] = useState<string | null>(null)
   const [isDragging, setIsDragging] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
@@ -129,34 +125,6 @@ export default function UploadDialog({
       objectUrlRef.current = null
     }
   }
-
-  useEffect(() => {
-    if (!open) {
-      clearObjectUrl()
-      setSourceImage(null)
-      return
-    }
-
-    setError(null)
-    setProgress(0)
-
-    if (initialFile) {
-      clearObjectUrl()
-      const objectUrl = URL.createObjectURL(initialFile)
-      objectUrlRef.current = objectUrl
-      setSourceImage(objectUrl)
-      return
-    }
-
-    if (initialImageUrl) {
-      clearObjectUrl()
-      setSourceImage(initialImageUrl)
-      return
-    }
-
-    clearObjectUrl()
-    setSourceImage(null)
-  }, [initialFile, initialImageUrl, open])
 
   useEffect(() => {
     return () => {
@@ -196,18 +164,20 @@ export default function UploadDialog({
       })
 
       onSuccess(result)
-      onOpenChange(false)
     } catch (uploadError) {
       const message = uploadError instanceof Error ? uploadError.message : "Upload failed"
       setError(message)
       onError?.(message)
+      return
     } finally {
       setIsUploading(false)
     }
+
+    onOpenChange(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92vh] w-[calc(100%-1rem)] overflow-y-auto p-0 sm:w-full sm:max-w-2xl" showCloseButton={false}>
         <DialogHeader className="border-b px-4 py-3 sm:pr-4">
           <DialogTitle>{title}</DialogTitle>

@@ -1,5 +1,5 @@
 export const BIRD_STICKER_REVISION =
-  "03de70d917c59e5f6a28df9858d50b10eaca04a"
+  "c9ff4b013a5cccad4869cc5770e7f7d6baf04500"
 
 export const BIRD_STICKER_REPOSITORY_URL =
   `https://github.com/alchaincyf/huashu-bird-sticker/tree/${BIRD_STICKER_REVISION}`

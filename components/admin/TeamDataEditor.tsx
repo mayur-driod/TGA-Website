@@ -27,6 +27,35 @@ const MEMBER_SECTIONS: Array<{ key: MemberSectionKey; label: string; idPrefix: s
 
 const SOCIAL_OPTIONS: TeamSocialLink["platform"][] = ["linkedin", "x", "instagram", "email", "website", "other"]
 
+const FOCUS_GROUP_SUGGESTIONS = [
+  "Research and Development",
+  "Design",
+  "Coordination and Logistics",
+  "Social Media and Marketing",
+  "Birdwatching and Field Research",
+  "Biodiversity Assessment",
+  "Habitat Restoration",
+  "Climate Action",
+  "Waste Management and Recycling",
+  "Campus Sustainability",
+  "Environmental Education",
+  "Community Outreach",
+  "Volunteer Engagement",
+  "Events and Workshops",
+  "Partnerships and Advocacy",
+  "Communications and Storytelling",
+  "Photography and Documentation",
+  "Data and Impact Measurement",
+  "Fundraising and Grants",
+  "Membership and Training",
+  "Technology and Digital Innovation",
+  "Policy and Campaigns",
+  "Water Conservation",
+  "Urban Ecology",
+  "Nature Walks and Citizen Science",
+  "Operations and Safety",
+]
+
 function parseCommaSeparated(value: string) {
   return value
     .split(",")
@@ -405,7 +434,7 @@ export function TeamDataEditor({ initialData }: Props) {
                             placeholder="Short bio"
                           />
 
-                          <div className="mt-2 grid gap-2 md:grid-cols-2">
+                          <div className="mt-2 grid gap-2 md:grid-cols-[minmax(0,1fr)_minmax(12rem,auto)_auto]">
                             <input
                               value={memberFocusDrafts[focusAreasKey] ?? member.focusAreas.join(", ")}
                               onChange={(event) => {
@@ -420,6 +449,37 @@ export function TeamDataEditor({ initialData }: Props) {
                               className="h-9 rounded-md border border-input bg-background px-2 text-xs"
                               placeholder="Focus areas (comma separated)"
                             />
+
+                            <select
+                              value=""
+                              onChange={(event) => {
+                                const suggestion = event.target.value
+                                if (!suggestion) {
+                                  return
+                                }
+
+                                const currentValue = memberFocusDrafts[focusAreasKey] ?? member.focusAreas.join(", ")
+                                const nextFocusAreas = parseCommaSeparated(currentValue)
+                                if (!nextFocusAreas.includes(suggestion)) {
+                                  nextFocusAreas.push(suggestion)
+                                }
+
+                                const normalized = nextFocusAreas.join(", ")
+                                setMemberFocusDrafts((prev) => ({ ...prev, [focusAreasKey]: normalized }))
+                                updateMember(section.key, memberIndex, "focusAreas", nextFocusAreas)
+                              }}
+                              className="h-9 min-w-0 rounded-md border border-input bg-background px-2 text-xs"
+                              aria-label="Add a focus group suggestion"
+                            >
+                              <option value="" disabled>
+                                Add focus group suggestion
+                              </option>
+                              {FOCUS_GROUP_SUGGESTIONS.map((suggestion) => (
+                                <option key={suggestion} value={suggestion}>
+                                  {suggestion}
+                                </option>
+                              ))}
+                            </select>
 
                             <label className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-background px-2 text-xs text-muted-foreground">
                               <input

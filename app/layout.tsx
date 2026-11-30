@@ -35,7 +35,7 @@ export default async function RootLayout({
           <div className="flex-1">{children}</div>
           <Footer />
         </SessionProvider>
-        <Analytics />
+        {process.env.VERCEL === "1" && <Analytics />}
       </body>
     </html>
   );
