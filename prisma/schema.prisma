@@ -151,6 +151,7 @@ model BlogPost {
   authorId    String
   author      User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
 
+  @@index([isPublished, publishedAt])
   @@map("blog_posts")
 }
 

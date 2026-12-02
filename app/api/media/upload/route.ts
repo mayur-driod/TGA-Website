@@ -6,6 +6,7 @@ import { Permissions } from "@/lib/permissions"
 import {
   DEFAULT_ALLOWED_IMAGE_TYPES,
   DEFAULT_MAX_UPLOAD_SIZE_MB,
+  extractRootFolder,
   isPublicIdInAllowedFolder,
   normalizePublicId,
   validateUploadFile,
@@ -27,7 +28,10 @@ type UploadError = {
 export async function POST(request: Request) {
   const session = await auth()
 
-  if (!session?.user || !Permissions.canManageTeam(session.user.role)) {
+  if (
+    !session?.user ||
+    (!Permissions.canManageTeam(session.user.role) && !Permissions.canManageBlog(session.user.role))
+  ) {
     return NextResponse.json<UploadError>({ success: false, error: "forbidden" }, { status: 403 })
   }
 
@@ -55,6 +59,15 @@ export async function POST(request: Request) {
         { success: false, error: "Invalid publicId or folder." },
         { status: 400 },
       )
+    }
+
+    const canManageFolder =
+      extractRootFolder(publicId) === "blog"
+        ? Permissions.canManageBlog(session.user.role)
+        : Permissions.canManageTeam(session.user.role)
+
+    if (!canManageFolder) {
+      return NextResponse.json<UploadError>({ success: false, error: "forbidden" }, { status: 403 })
     }
 
     const validation = validateUploadFile(file, {
