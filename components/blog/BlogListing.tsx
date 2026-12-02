@@ -1,11 +1,14 @@
 "use client"
 
 import { useMemo, useState } from "react"
+import { motion, useReducedMotion } from "framer-motion"
 import { Search, Sprout } from "lucide-react"
 
 import BlogCard, { type BlogCardPost } from "@/components/cards/BlogCard"
+import { GlobeVisual } from "@/components/sections/HeroSection"
 
 export default function BlogListing({ posts }: { posts: BlogCardPost[] }) {
+  const shouldReduceMotion = useReducedMotion()
   const [query, setQuery] = useState("")
   const [selectedCategory, setSelectedCategory] = useState("All stories")
 
@@ -33,10 +36,8 @@ export default function BlogListing({ posts }: { posts: BlogCardPost[] }) {
   return (
     <>
       <section className="relative overflow-hidden border-y border-border/60 bg-secondary/35">
-        <div className="pointer-events-none absolute -right-20 -top-32 size-96 rounded-full border border-primary/10" />
-        <div className="pointer-events-none absolute -right-5 -top-16 size-64 rounded-full border border-primary/10" />
-        <div className="mx-auto grid max-w-7xl gap-10 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[1fr_auto] lg:items-end lg:px-12 lg:py-24">
-          <div className="relative max-w-3xl">
+        <div className="relative mx-auto grid max-w-7xl gap-8 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-center lg:gap-8 lg:px-12 lg:py-16">
+          <div className="relative z-10 max-w-3xl">
             <p className="inline-flex items-center gap-2 rounded-full border border-primary/15 bg-background/70 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.17em] text-primary">
               <Sprout className="size-3.5" aria-hidden />
               The Green Alliance journal
@@ -50,15 +51,24 @@ export default function BlogListing({ posts }: { posts: BlogCardPost[] }) {
               Field notes, ideas, and stories from people learning to care for the living world around us.
             </p>
           </div>
-          <div className="relative flex items-center gap-3 text-sm text-muted-foreground lg:pb-2">
-            <span className="grid size-11 place-items-center rounded-full border border-border bg-background text-primary">
-              <Sprout className="size-5" aria-hidden />
-            </span>
-            <span>
-              <span className="block font-medium text-foreground">A living collection</span>
-              <span>Stories from our campus and beyond</span>
-            </span>
-          </div>
+          <div className="hidden h-88 lg:block" aria-hidden="true" />
+          <motion.div
+            aria-hidden="true"
+            className="pointer-events-none absolute right-4 top-0 z-10 hidden origin-top flex-col items-center lg:flex lg:right-12"
+            animate={shouldReduceMotion ? undefined : { rotate: [-7, 7] }}
+            transition={{
+              repeat: Number.POSITIVE_INFINITY,
+              repeatType: "reverse",
+              duration: 4.8,
+              ease: "easeInOut",
+            }}
+          >
+            <div className="h-8 w-px bg-gradient-to-b from-transparent via-primary/30 to-primary/50" />
+            <div className="relative z-10 -mb-1 size-2 rounded-full border border-primary/35 bg-background shadow-sm" />
+            <div className="-mt-1 w-64 sm:w-72 lg:w-80">
+              <GlobeVisual shouldReduceMotion={!!shouldReduceMotion} compact />
+            </div>
+          </motion.div>
         </div>
       </section>
 
