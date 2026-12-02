@@ -1,15 +1,31 @@
-import Link from "next/link"
+import type { Metadata } from "next"
 
-export default function BlogPage() {
+import BlogListing from "@/components/blog/BlogListing"
+import { getPublishedBlogPosts } from "@/lib/blog-data"
+import { estimateReadingTime } from "@/lib/blog-utils"
+
+export const metadata: Metadata = {
+  title: "Journal",
+  description: "Field notes, ideas, and stories from The Green Alliance community.",
+}
+
+export default async function BlogPage() {
+  const posts = await getPublishedBlogPosts()
+  const cards = posts.map((post) => ({
+    slug: post.slug,
+    title: post.title,
+    excerpt: post.excerpt,
+    imageUrl: post.imageUrl,
+    category: post.category,
+    tags: post.tags,
+    publishedAt: post.publishedAt?.toISOString() ?? null,
+    readingTimeMinutes: estimateReadingTime(post.content),
+    author: { name: post.author.name, image: post.author.image },
+  }))
+
   return (
-    <main className="mx-auto flex min-h-[70vh] w-full max-w-3xl flex-col items-center justify-center gap-4 px-6 text-center">
-      <h1 className="text-3xl font-semibold tracking-tight text-foreground">Blog</h1>
-      <p className="text-muted-foreground">
-        Stories, updates, and sustainability learnings from The Green Alliance will be published here.
-      </p>
-      <Link href="/" className="text-sm font-medium text-primary hover:underline">
-        Back to home
-      </Link>
+    <main>
+      <BlogListing posts={cards} />
     </main>
   )
 }

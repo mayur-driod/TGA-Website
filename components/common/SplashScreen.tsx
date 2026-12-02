@@ -1,28 +1,53 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
-import { Leaf } from "lucide-react"
-import { GLOBE_READY_EVENT, SITE_NAME, SITE_TAGLINE, SPLASH_DONE_EVENT } from "@/lib/constants"
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
+import { AnimatePresence, motion } from "framer-motion"
+import { GLOBE_READY_EVENT, SITE_NAME, SPLASH_DONE_EVENT } from "@/lib/constants"
 
-const FALLBACK_READY_MS = 2600
-const MIN_VISIBLE_MS = 2400
-const EXIT_START_MS = 160
-const EXIT_DONE_MS = 620
-const BASE_PROGRESS_DURATION_MS = 3200
-const COMPLETE_PROGRESS_DURATION_MS = 900
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)"
+const FALLBACK_READY_MS = 3000
+const MIN_VISIBLE_MS = 2600
+const EXIT_START_MS = 200
+const EXIT_DONE_MS = 760
+const BASE_PROGRESS_DURATION_MS = 3600
+const COMPLETE_PROGRESS_DURATION_MS = 1100
 const HOLD_PROGRESS = 94
+const PROGRESS_SEGMENTS = 16
+const FAR_FOREST_SCROLL = { x: [0, -160] }
+const FAR_FOREST_TRANSITION = { duration: 8.2, repeat: Infinity, ease: "linear" as const }
+const NEAR_FOREST_SCROLL = { x: [0, -160] }
+const NEAR_FOREST_TRANSITION = { duration: 5, repeat: Infinity, ease: "linear" as const }
+const BIRD_GLIDE = { y: [0, -1, 0, 1, 0] }
+const BIRD_GLIDE_TRANSITION = { duration: 2.1, repeat: Infinity, ease: "easeInOut" as const }
+const FOREST_TREE_POSITIONS = Array.from({ length: 8 }, (_, index) => index * 40)
+
+function subscribeToReducedMotion(onChange: () => void) {
+  const query = window.matchMedia(REDUCED_MOTION_QUERY)
+  query.addEventListener("change", onChange)
+  return () => query.removeEventListener("change", onChange)
+}
+
+function getReducedMotionSnapshot() {
+  return window.matchMedia(REDUCED_MOTION_QUERY).matches
+}
+
+function getServerReducedMotionSnapshot() {
+  return false
+}
 
 const LOADING_STAGES = [
-  { at: 6, label: "Waking the canopy" },
-  { at: 18, label: "Tracing campus trails" },
-  { at: 36, label: "Calibrating sighting rings" },
-  { at: 54, label: "Indexing biodiversity notes" },
-  { at: 72, label: "Lighting the globe" },
-  { at: 88, label: "Final touches" },
-  { at: 100, label: "Ready" },
+  { at: 6, label: "Waking the field guide" },
+  { at: 36, label: "Mapping local habitats" },
+  { at: 68, label: "Loading wildlife" },
+  { at: 100, label: "Ready to explore" },
 ]
 
 export default function SplashScreen() {
+  const shouldReduceMotion = useSyncExternalStore(
+    subscribeToReducedMotion,
+    getReducedMotionSnapshot,
+    getServerReducedMotionSnapshot,
+  )
   const [isReady, setIsReady] = useState(false)
   const [isExiting, setIsExiting] = useState(false)
   const [isHidden, setIsHidden] = useState(false)
@@ -32,10 +57,12 @@ export default function SplashScreen() {
   const startTimeRef = useRef(0)
   const progressRef = useRef(0)
 
-  const statusLabel = useMemo(() => {
-    const stage = [...LOADING_STAGES].reverse().find((item) => progress >= item.at)
-    return stage?.label ?? "Preparing experience"
-  }, [progress])
+  const stageIndex = useMemo(
+    () => LOADING_STAGES.reduce((current, stage, index) => (progress >= stage.at ? index : current), 0),
+    [progress],
+  )
+  const filledSegmentCount = Math.floor((progress / 100) * PROGRESS_SEGMENTS)
+  const statusLabel = LOADING_STAGES[stageIndex].label
 
   useEffect(() => {
     startTimeRef.current = performance.now()
@@ -117,45 +144,203 @@ export default function SplashScreen() {
   if (isHidden) return null
 
   return (
-    <div
-      className={`fixed inset-0 z-[80] flex items-center justify-center bg-background/95 backdrop-blur-sm transition-all duration-500 ${
-        isExiting ? "pointer-events-none opacity-0 -translate-y-2" : "opacity-100"
-      }`}
+    <motion.div
+      className={`fixed inset-0 z-[80] isolate overflow-hidden bg-background ${isExiting ? "pointer-events-none" : ""}`}
       role="status"
       aria-live="polite"
       aria-busy={!isReady}
+      aria-label={`Loading ${SITE_NAME}`}
+      initial={false}
+      animate={
+        isExiting
+          ? shouldReduceMotion
+            ? { opacity: 0 }
+            : { opacity: 0, scaleY: 0.015 }
+          : { opacity: 1, scaleY: 1 }
+      }
+      transition={{
+        duration: shouldReduceMotion ? 0.2 : 0.52,
+        ease: [0.72, 0, 0.84, 0],
+      }}
+      style={{
+        transformOrigin: "center center",
+        backgroundImage:
+          "radial-gradient(ellipse at center, color-mix(in srgb, var(--primary) 12%, transparent), transparent 58%)",
+      }}
     >
-      <div className="flex flex-col items-center gap-6 text-center">
-        <div className="flex items-center gap-4">
-          <div className="relative grid h-12 w-12 place-items-center rounded-full border border-primary/25 bg-primary/10 text-primary">
-            <span className="absolute inset-0 rounded-full border border-primary/30 motion-safe:animate-ping" />
-            <span className="h-2.5 w-2.5 rounded-full bg-primary" />
+      <main className="relative flex min-h-dvh items-center justify-center px-6">
+        <div className="flex w-full max-w-xs flex-col items-center text-center">
+          <div
+            aria-hidden="true"
+            className={`w-full ${shouldReduceMotion || isReady ? "" : "arcade-jitter"}`}
+          >
+            <motion.div
+              className="arcade-screen w-full overflow-hidden border-2 border-primary bg-arcade-screen shadow-[6px_6px_0_var(--arcade-screen)]"
+              initial={shouldReduceMotion ? false : { scaleY: 0.04, opacity: 0.9 }}
+              animate={{ scaleY: 1, opacity: 1 }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.52, ease: [0.72, 0, 0.84, 0] }}
+              style={{ transformOrigin: "center center" }}
+            >
+              <svg
+                className="arcade-scene block h-auto w-full"
+                viewBox="0 0 160 80"
+                role="presentation"
+                shapeRendering="crispEdges"
+                style={{ imageRendering: "pixelated" }}
+              >
+                <defs>
+                  <pattern id="tga-crt-lines" width="160" height="6" patternUnits="userSpaceOnUse">
+                    <rect width="160" height="1" fill="var(--primary-foreground)" opacity="0.035" />
+                  </pattern>
+                </defs>
+
+                  <rect width="160" height="80" fill="var(--arcade-screen)" />
+
+                  <g fill="var(--chart-2)">
+                    <rect x="12" y="12" width="2" height="2" />
+                    <rect x="40" y="22" width="2" height="2" />
+                    <rect x="76" y="10" width="2" height="2" />
+                    <rect x="144" y="17" width="2" height="2" />
+                    <rect x="130" y="12" width="8" height="8" />
+                  </g>
+
+                  <motion.g
+                    className="arcade-parallax"
+                    animate={shouldReduceMotion ? undefined : FAR_FOREST_SCROLL}
+                    transition={FAR_FOREST_TRANSITION}
+                  >
+                    {FOREST_TREE_POSITIONS.map((x, index) => {
+                      const height = [20, 24, 28, 22][index % 4]
+                      const top = 61 - height
+
+                      return (
+                        <g key={x} transform={`translate(${x} 0)`}>
+                          <g fill="var(--chart-4)" opacity="0.38">
+                            <rect x="5" y={top} width="6" height="4" />
+                            <rect x="3" y={top + 4} width="10" height="4" />
+                            <rect x="1" y={top + 8} width="14" height="4" />
+                            <rect y={top + 12} width="16" height="4" />
+                          </g>
+                          <rect
+                            x="6"
+                            y={top + 16}
+                            width="4"
+                            height={height - 16}
+                            fill="var(--arcade-bark)"
+                          />
+                        </g>
+                      )
+                    })}
+                  </motion.g>
+
+                  <motion.g
+                    className="arcade-parallax"
+                    animate={shouldReduceMotion ? undefined : NEAR_FOREST_SCROLL}
+                    transition={NEAR_FOREST_TRANSITION}
+                  >
+                    {FOREST_TREE_POSITIONS.map((x, index) => {
+                      const height = [27, 31, 35, 29][index % 4]
+                      const top = 62 - height
+
+                      return (
+                        <g key={x} transform={`translate(${x} 0)`}>
+                          <g fill="var(--chart-4)" opacity="0.7">
+                            <rect x="7" y={top} width="6" height="4" />
+                            <rect x="4" y={top + 4} width="12" height="4" />
+                            <rect x="2" y={top + 8} width="16" height="4" />
+                            <rect y={top + 12} width="20" height="5" />
+                          </g>
+                          <rect
+                            x="8"
+                            y={top + 17}
+                            width="4"
+                            height={height - 17}
+                            fill="var(--arcade-bark)"
+                          />
+                        </g>
+                      )
+                    })}
+                  </motion.g>
+
+                  <rect y="61" width="160" height="19" fill="var(--primary)" opacity="0.45" />
+
+                  <motion.g
+                    className="arcade-bird"
+                    animate={shouldReduceMotion ? undefined : BIRD_GLIDE}
+                    transition={BIRD_GLIDE_TRANSITION}
+                  >
+                    <g
+                      className={shouldReduceMotion ? undefined : "bird-wing-flap"}
+                      fill="var(--arcade-bird-wing)"
+                    >
+                      <rect x="68" y="32" width="10" height="3" />
+                      <rect x="64" y="28" width="11" height="4" />
+                      <rect x="60" y="24" width="10" height="4" />
+                      <rect x="57" y="20" width="8" height="4" />
+                    </g>
+                    <g fill="var(--arcade-bird)">
+                      <rect x="65" y="34" width="18" height="7" />
+                      <rect x="78" y="30" width="8" height="9" />
+                    </g>
+                    <g fill="var(--arcade-bird)">
+                      <rect x="59" y="34" width="6" height="3" />
+                      <rect x="55" y="31" width="5" height="3" />
+                      <rect x="55" y="37" width="5" height="3" />
+                    </g>
+                    <rect x="72" y="38" width="7" height="3" fill="var(--chart-5)" />
+                    <rect x="85" y="33" width="6" height="3" fill="var(--chart-5)" />
+                    <rect x="83" y="32" width="1" height="2" fill="var(--arcade-screen)" />
+                  </motion.g>
+
+                <rect width="160" height="80" fill="url(#tga-crt-lines)" />
+              </svg>
+            </motion.div>
           </div>
-          <div className="text-left">
-            <p className="text-lg font-semibold text-foreground">{SITE_NAME}</p>
-            <p className="text-[13px] text-muted-foreground">{SITE_TAGLINE}</p>
+
+          <div className="mt-10 w-full">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.p
+                key={stageIndex}
+                className="truncate font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-foreground sm:text-xs"
+                initial={shouldReduceMotion ? false : { y: 4 }}
+                animate={{ y: 0 }}
+                exit={shouldReduceMotion ? undefined : { y: -4 }}
+                transition={{ duration: shouldReduceMotion ? 0.1 : 0.2, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <span className="text-primary">STAGE {String(stageIndex + 1).padStart(2, "0")}</span>
+                <span className="mx-2 text-primary/50" aria-hidden="true">·</span>
+                {statusLabel}
+              </motion.p>
+            </AnimatePresence>
+
+            <div
+              className="mt-6 border-2 border-primary bg-card p-1.5 shadow-[5px_5px_0_var(--primary)]"
+              role="progressbar"
+              aria-label="Loading the TGA website"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={progress}
+              aria-valuetext={statusLabel}
+            >
+              <div aria-hidden="true" className="flex h-3 gap-[3px]">
+                {Array.from({ length: PROGRESS_SEGMENTS }, (_, index) => {
+                  const isFilled = index < filledSegmentCount
+                  const isFinalSegment = index === PROGRESS_SEGMENTS - 1
+
+                  return (
+                    <span
+                      key={index}
+                      className={`min-w-0 flex-1 transition-colors duration-200 ease-out ${
+                        isFilled ? (isFinalSegment ? "bg-chart-2" : "bg-primary") : "bg-primary/10"
+                      }`}
+                    />
+                  )
+                })}
+              </div>
+            </div>
           </div>
         </div>
-
-        <div className="inline-flex items-center gap-2 rounded-full border border-border bg-accent/70 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-foreground/80">
-          <Leaf className="h-3.5 w-3.5 text-primary" />
-          RVU biodiversity
-        </div>
-
-        <div className="w-64">
-          <div className="flex items-center justify-between text-[13px] font-semibold text-muted-foreground">
-            <span>{statusLabel}</span>
-            <span>{progress}%</span>
-          </div>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
-            <div className="h-full rounded-full bg-primary/70 transition-all duration-150 ease-out" style={{ width: `${progress}%` }} />
-          </div>
-        </div>
-
-        <p className="text-[11px] uppercase tracking-[0.28em] text-muted-foreground">
-          Loading experience
-        </p>
-      </div>
-    </div>
+      </main>
+    </motion.div>
   )
 }

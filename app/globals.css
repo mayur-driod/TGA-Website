@@ -23,6 +23,10 @@
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
+  --color-arcade-screen: var(--arcade-screen);
+  --color-arcade-bark: var(--arcade-bark);
+  --color-arcade-bird: var(--arcade-bird);
+  --color-arcade-bird-wing: var(--arcade-bird-wing);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -35,6 +39,8 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-blog-markdown-link: var(--blog-markdown-link);
+  --color-blog-markdown-image: var(--blog-markdown-image);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -57,6 +63,8 @@
   --popover-foreground: hsl(20 14.3% 4.1%);
   --primary: hsl(96 30% 25%);
   --primary-foreground: hsl(96 52% 93%);
+  --blog-markdown-link: oklch(0.48 0.14 246);
+  --blog-markdown-image: oklch(0.52 0.14 55);
   --secondary: hsl(96 20% 96%);
   --secondary-foreground: hsl(96 30% 20%);
   --muted: hsl(96 10% 96%);
@@ -72,6 +80,10 @@
   --chart-3: hsl(161 65% 50%);
   --chart-4: hsl(96 42% 56%);
   --chart-5: hsl(41 88% 43%);
+  --arcade-screen: hsl(96 34% 13%);
+  --arcade-bark: hsl(25 48% 47%);
+  --arcade-bird: hsl(198 88% 62%);
+  --arcade-bird-wing: hsl(188 84% 47%);
   --radius: 0.75rem;
   --sidebar: hsl(96 20% 97%);
   --sidebar-foreground: hsl(96 30% 20%);
@@ -92,6 +104,8 @@
   --popover-foreground: hsl(96 35% 92%);
   --primary: hsl(96 42% 56%);
   --primary-foreground: hsl(96 25% 12%);
+  --blog-markdown-link: oklch(0.78 0.11 235);
+  --blog-markdown-image: oklch(0.8 0.12 76);
   --secondary: hsl(96 14% 22%);
   --secondary-foreground: hsl(96 35% 92%);
   --muted: hsl(96 14% 22%);
@@ -107,6 +121,10 @@
   --chart-3: hsl(161 65% 50%);
   --chart-4: hsl(96 30% 45%);
   --chart-5: hsl(41 88% 43%);
+  --arcade-screen: hsl(96 28% 8%);
+  --arcade-bark: hsl(25 48% 49%);
+  --arcade-bird: hsl(198 90% 66%);
+  --arcade-bird-wing: hsl(188 86% 50%);
   --sidebar: hsl(96 20% 11%);
   --sidebar-foreground: hsl(96 35% 92%);
   --sidebar-primary: hsl(96 42% 56%);
@@ -130,5 +148,125 @@
   }
   html {
     @apply font-sans;
+  }
+}
+
+@layer components {
+  .blog-prose {
+    @apply text-[1.0625rem] leading-8 text-foreground;
+  }
+
+  .blog-prose > * + * {
+    @apply mt-6;
+  }
+
+  .blog-prose h2,
+  .blog-prose h3,
+  .blog-prose h4 {
+    @apply mb-0 font-heading font-semibold tracking-tight text-foreground;
+  }
+
+  .blog-prose h2 {
+    @apply mt-12 text-3xl leading-tight;
+  }
+
+  .blog-prose h3 {
+    @apply mt-9 text-2xl leading-tight;
+  }
+
+  .blog-prose h4 {
+    @apply mt-7 text-xl leading-tight;
+  }
+
+  .blog-prose p {
+    @apply text-muted-foreground;
+  }
+
+  .blog-prose strong {
+    @apply font-semibold text-foreground;
+  }
+
+  .blog-prose ul {
+    @apply list-disc space-y-2 pl-6 text-muted-foreground marker:text-primary;
+  }
+
+  .blog-prose ol {
+    @apply list-decimal space-y-2 pl-6 text-muted-foreground marker:font-semibold marker:text-primary;
+  }
+
+  .blog-prose li {
+    @apply pl-1;
+  }
+
+  .blog-prose blockquote {
+    @apply border-l-2 border-primary/50 py-1 pl-5 text-lg leading-8 text-primary;
+  }
+
+  .blog-prose pre {
+    @apply whitespace-pre-wrap;
+  }
+
+  .blog-prose figure + *,
+  .blog-prose pre + * {
+    @apply mt-8;
+  }
+}
+
+@keyframes tga-arcade-jitter {
+  0%,
+  36%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  38% {
+    transform: translate3d(2px, 0, 0);
+  }
+  40% {
+    transform: translate3d(-1px, 1px, 0);
+  }
+  42% {
+    transform: translate3d(1px, -1px, 0);
+  }
+  44% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes tga-bird-wing-flap {
+  0%,
+  100% {
+    transform: translateY(-4px);
+  }
+  50% {
+    transform: translateY(14px);
+  }
+}
+
+.arcade-jitter {
+  animation: tga-arcade-jitter 3s steps(1, end) infinite;
+}
+
+.bird-wing-flap {
+  animation: tga-bird-wing-flap 380ms steps(2, end) infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arcade-jitter,
+  .bird-wing-flap {
+    animation: none;
+  }
+
+  .arcade-screen {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .arcade-scene .arcade-parallax,
+  .arcade-scene .arcade-bird {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
   }
 }

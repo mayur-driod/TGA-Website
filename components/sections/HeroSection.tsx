@@ -150,11 +150,17 @@ const Globe = forwardRef<GlobeMethods, GlobeProps>((props, ref) =>
 
 Globe.displayName = "Globe"
 
-function GlobeVisual({ shouldReduceMotion }: { shouldReduceMotion: boolean }) {
+export function GlobeVisual({
+  shouldReduceMotion,
+  compact = false,
+}: {
+  shouldReduceMotion: boolean
+  compact?: boolean
+}) {
   const globeRef = useRef<GlobeMethods | null>(null)
   const globeContainerRef = useRef<HTMLDivElement | null>(null)
   const globeReadyNotifiedRef = useRef(false)
-  const [globeSize, setGlobeSize] = useState(320)
+  const [globeSize, setGlobeSize] = useState(compact ? 240 : 320)
   const [activeLocation, setActiveLocation] = useState<HeroLocation>(HERO_LOCATIONS[0])
   const [landPolygons, setLandPolygons] = useState<LandPolygonDatum[]>([])
 
@@ -257,7 +263,9 @@ function GlobeVisual({ shouldReduceMotion }: { shouldReduceMotion: boolean }) {
     const updateSize = () => {
       const containerWidth = globeContainerRef.current?.clientWidth ?? window.innerWidth
       const horizontalAllowance = window.innerWidth < 640 ? 30 : 16
-      const nextSize = Math.min(420, Math.max(220, containerWidth - horizontalAllowance))
+      const nextSize = compact
+        ? Math.min(320, Math.max(240, containerWidth - 16))
+        : Math.min(420, Math.max(220, containerWidth - horizontalAllowance))
       setGlobeSize(Math.round(nextSize))
     }
 
@@ -275,7 +283,7 @@ function GlobeVisual({ shouldReduceMotion }: { shouldReduceMotion: boolean }) {
       resizeObserver.disconnect()
       window.removeEventListener("resize", updateSize)
     }
-  }, [])
+  }, [compact])
 
   const configureGlobe = useCallback(() => {
     const globe = globeRef.current
@@ -311,7 +319,7 @@ function GlobeVisual({ shouldReduceMotion }: { shouldReduceMotion: boolean }) {
   }, [globeSize, configureGlobe])
 
   return (
-    <div ref={globeContainerRef} className="mx-auto w-full max-w-105">
+    <div ref={globeContainerRef} className={`mx-auto w-full ${compact ? "max-w-[320px]" : "max-w-105"}`}>
       <div className="relative mx-auto flex shrink-0 items-center justify-center" style={{ width: globeSize, height: globeSize }}>
         <div className="pointer-events-none absolute h-[82%] w-[82%] rounded-full border border-primary/25" />
         <div className="pointer-events-none absolute h-[74%] w-[74%] rounded-full bg-primary/10 blur-2xl" />
@@ -357,58 +365,64 @@ function GlobeVisual({ shouldReduceMotion }: { shouldReduceMotion: boolean }) {
           />
         </div>
 
-        {ORBIT_BADGES.map((orbit, index) => {
-          const OrbitIcon = orbit.icon
+        {!compact
+          ? ORBIT_BADGES.map((orbit, index) => {
+              const OrbitIcon = orbit.icon
 
-          return (
+              return (
+                <motion.div
+                  key={`${orbit.xClass}-${orbit.yClass}`}
+                  className={`pointer-events-none absolute flex ${orbit.xClass} ${orbit.yClass} rounded-full border border-primary/20 bg-background/70 p-1 text-primary shadow-sm backdrop-blur-sm sm:p-1.5`}
+                  style={{ rotate: orbit.rotate }}
+                  animate={
+                    shouldReduceMotion
+                      ? undefined
+                      : {
+                          x: [0, index % 2 === 0 ? 12 : -12, 0],
+                          y: [0, -8, 0],
+                        }
+                  }
+                  transition={{
+                    repeat: Number.POSITIVE_INFINITY,
+                    duration: orbit.duration,
+                    delay: orbit.delay,
+                    ease: "easeInOut",
+                  }}
+                >
+                  <OrbitIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                </motion.div>
+              )
+            })
+          : null}
+
+        {!compact ? (
+          <>
             <motion.div
-              key={`${orbit.xClass}-${orbit.yClass}`}
-              className={`pointer-events-none absolute flex ${orbit.xClass} ${orbit.yClass} rounded-full border border-primary/20 bg-background/70 p-1 text-primary shadow-sm backdrop-blur-sm sm:p-1.5`}
-              style={{ rotate: orbit.rotate }}
-              animate={
-                shouldReduceMotion
-                  ? undefined
-                  : {
-                      x: [0, index % 2 === 0 ? 12 : -12, 0],
-                      y: [0, -8, 0],
-                    }
-              }
-              transition={{
-                repeat: Number.POSITIVE_INFINITY,
-                duration: orbit.duration,
-                delay: orbit.delay,
-                ease: "easeInOut",
-              }}
+              className="absolute bottom-2 left-1/2 max-w-32.5 -translate-x-1/2 rounded-2xl border border-primary/20 bg-background/85 px-2 py-1.5 text-[10px] leading-tight text-foreground shadow-sm backdrop-blur-sm sm:left-auto sm:right-6 sm:max-w-42.5 sm:translate-x-0 sm:px-3 sm:py-2 sm:text-[11px]"
+              animate={shouldReduceMotion ? undefined : { y: [0, -4, 0] }}
+              transition={{ repeat: Number.POSITIVE_INFINITY, duration: 4.2, ease: "easeInOut", delay: 0.2 }}
             >
-              <OrbitIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+              <p className="font-semibold text-primary">{activeLocation.name}</p>
+              <p className="text-muted-foreground">{activeLocation.subtitle}</p>
             </motion.div>
-          )
-        })}
 
-        <motion.div
-          className="absolute bottom-2 left-1/2 max-w-32.5 -translate-x-1/2 rounded-2xl border border-primary/20 bg-background/85 px-2 py-1.5 text-[10px] leading-tight text-foreground shadow-sm backdrop-blur-sm sm:left-auto sm:right-6 sm:max-w-42.5 sm:translate-x-0 sm:px-3 sm:py-2 sm:text-[11px]"
-          animate={shouldReduceMotion ? undefined : { y: [0, -4, 0] }}
-          transition={{ repeat: Number.POSITIVE_INFINITY, duration: 4.2, ease: "easeInOut", delay: 0.2 }}
-        >
-          <p className="font-semibold text-primary">{activeLocation.name}</p>
-          <p className="text-muted-foreground">{activeLocation.subtitle}</p>
-        </motion.div>
+            <motion.div
+              className="absolute right-2 top-10 hidden rounded-full border border-primary/25 bg-background/80 px-3 py-1 text-[11px] font-medium text-foreground sm:block"
+              animate={shouldReduceMotion ? undefined : { y: [0, -6, 0] }}
+              transition={{ repeat: Number.POSITIVE_INFINITY, duration: 3.5, ease: "easeInOut" }}
+            >
+              Student-led impact
+            </motion.div>
 
-        <motion.div
-          className="absolute right-2 top-10 hidden rounded-full border border-primary/25 bg-background/80 px-3 py-1 text-[11px] font-medium text-foreground sm:block"
-          animate={shouldReduceMotion ? undefined : { y: [0, -6, 0] }}
-          transition={{ repeat: Number.POSITIVE_INFINITY, duration: 3.5, ease: "easeInOut" }}
-        >
-          Student-led impact
-        </motion.div>
-
-        <motion.div
-          className="absolute bottom-8 left-0 hidden rounded-full border border-primary/25 bg-background/80 px-3 py-1 text-[11px] font-medium text-foreground sm:block"
-          animate={shouldReduceMotion ? undefined : { y: [0, 5, 0] }}
-          transition={{ repeat: Number.POSITIVE_INFINITY, duration: 3, ease: "easeInOut", delay: 0.4 }}
-        >
-          Campus biodiversity
-        </motion.div>
+            <motion.div
+              className="absolute bottom-8 left-0 hidden rounded-full border border-primary/25 bg-background/80 px-3 py-1 text-[11px] font-medium text-foreground sm:block"
+              animate={shouldReduceMotion ? undefined : { y: [0, 5, 0] }}
+              transition={{ repeat: Number.POSITIVE_INFINITY, duration: 3, ease: "easeInOut", delay: 0.4 }}
+            >
+              Campus biodiversity
+            </motion.div>
+          </>
+        ) : null}
       </div>
     </div>
   )

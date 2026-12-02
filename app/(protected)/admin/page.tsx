@@ -51,6 +51,9 @@ export default async function AdminOverviewPage() {
         <Link href="/admin/events/new" className="rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground hover:bg-muted">
           Create event
         </Link>
+        <Link href="/admin/blog" className="rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground hover:bg-muted">
+          Manage blog
+        </Link>
         <Link href="/admin/users" className="rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground hover:bg-muted">
           Manage users
         </Link>

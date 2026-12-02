@@ -7,6 +7,7 @@ type NavItem = {
   label: string
   href: string
   requiresAdmin?: boolean
+  requiresBlog?: boolean
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -14,11 +15,16 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Team", href: "/admin/team" },
   { label: "Events", href: "/admin/events" },
   { label: "Create event", href: "/admin/events/new" },
+  { label: "Blog", href: "/admin/blog", requiresBlog: true },
   { label: "Users", href: "/admin/users", requiresAdmin: true },
 ]
 
 export function AdminSidebar({ role }: { role: Role }) {
-  const items = NAV_ITEMS.filter((item) => !item.requiresAdmin || Permissions.canManageUsers(role))
+  const items = NAV_ITEMS.filter(
+    (item) =>
+      (!item.requiresAdmin || Permissions.canManageUsers(role)) &&
+      (!item.requiresBlog || Permissions.canManageBlog(role)),
+  )
 
   return (
     <aside className="w-64 border-r border-border bg-card p-4">
