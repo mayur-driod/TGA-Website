@@ -36,22 +36,27 @@ function toRowState(user: EditableUser): RowState {
 }
 
 export function UserDetailsEditor({ users, currentUserId, canManageRoles }: Props) {
-  const [rows, setRows] = useState<Record<string, RowState>>({})
+  const [rows, setRows] = useState<Record<string, RowState>>(() =>
+    Object.fromEntries(users.map((user) => [user.id, toRowState(user)])),
+  )
   const [loadingUserId, setLoadingUserId] = useState<string | null>(null)
   const [messageByUser, setMessageByUser] = useState<Record<string, string>>({})
 
-  const setField = <K extends keyof RowState>(userId: string, field: K, value: RowState[K]) => {
-    setRows((prev) => ({
-      ...prev,
-      [userId]: {
-        ...(prev[userId] ?? { name: "", email: "", role: "MEMBER" as Role }),
-        [field]: value,
-      },
-    }))
+  const setField = <K extends keyof RowState>(user: EditableUser, field: K, value: RowState[K]) => {
+    setRows((prev) => {
+      const current = prev[user.id] ?? toRowState(user)
+      return {
+        ...prev,
+        [user.id]: {
+          ...current,
+          [field]: value,
+        },
+      }
+    })
 
     setMessageByUser((prev) => ({
       ...prev,
-      [userId]: "",
+      [user.id]: "",
     }))
   }
 
@@ -132,7 +137,7 @@ export function UserDetailsEditor({ users, currentUserId, canManageRoles }: Prop
                 <td className="px-4 py-3">
                   <input
                     value={row.name}
-                    onChange={(event) => setField(user.id, "name", event.target.value)}
+                    onChange={(event) => setField(user, "name", event.target.value)}
                     className="h-8 w-full min-w-44 rounded-md border border-input bg-background px-2 text-xs"
                     placeholder="Name"
                   />
@@ -141,7 +146,7 @@ export function UserDetailsEditor({ users, currentUserId, canManageRoles }: Prop
                   <input
                     type="email"
                     value={row.email}
-                    onChange={(event) => setField(user.id, "email", event.target.value)}
+                    onChange={(event) => setField(user, "email", event.target.value)}
                     className="h-8 w-full min-w-56 rounded-md border border-input bg-background px-2 text-xs"
                     placeholder="Email"
                   />
@@ -156,7 +161,7 @@ export function UserDetailsEditor({ users, currentUserId, canManageRoles }: Prop
                   <td className="px-4 py-3">
                     <select
                       value={row.role}
-                      onChange={(event) => setField(user.id, "role", event.target.value as Role)}
+                      onChange={(event) => setField(user, "role", event.target.value as Role)}
                       disabled={isSelf}
                       className="h-8 rounded-md border border-input bg-background px-2 text-xs"
                     >
