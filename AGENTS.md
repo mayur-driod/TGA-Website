@@ -34,3 +34,11 @@ Current palette direction:
 - RVU-only registration requires a verified session and an exact domain listed in `RVU_EMAIL_DOMAINS`. Leave the setting empty until the institution's approved domain list is supplied; an empty list intentionally fails closed.
 - Keep attendee exports private, filtered, formula-safe, and audit logged. Do not expose registration records through public event pages or APIs.
 - Event email delivery uses the shared SMTP transport in `lib/email.ts`; failures should be logged without undoing a successful registration.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
