@@ -7,6 +7,7 @@ import Google from "next-auth/providers/google"
 import Nodemailer from "next-auth/providers/nodemailer"
 
 import { db } from "@/lib/db"
+import { isRvuEmailAddress, isVerifiedRvuEmail, isVerifiedRvuGoogleProfile } from "@/lib/rvu-email"
 
 const smtpPort = Number(process.env.AUTH_SMTP_PORT ?? "587")
 const authSecret =
@@ -82,20 +83,37 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
 			return true
 		},
-		async jwt({ token }) {
+		async jwt({ token, account, profile }) {
 			if (!token.email) {
 				return token
 			}
 
+			const normalizedEmail = token.email.toLowerCase()
 			const dbUser = await db.user.findUnique({
-				where: { email: token.email.toLowerCase() },
-				select: { id: true, role: true, image: true },
+				where: { email: normalizedEmail },
+				select: { id: true, role: true, image: true, emailVerified: true },
 			})
 
 			if (dbUser) {
 				token.id = dbUser.id
 				token.role = dbUser.role
 				token.picture = dbUser.image ?? token.picture
+
+				if (account?.provider === "google") {
+					token.verifiedRvuEmail = isVerifiedRvuGoogleProfile(
+						normalizedEmail,
+						profile?.email_verified,
+						profile?.hd
+					)
+				} else if (account?.provider === "nodemailer") {
+					token.verifiedRvuEmail = isVerifiedRvuEmail(
+						normalizedEmail,
+						Boolean(dbUser.emailVerified)
+					)
+				} else {
+					token.verifiedRvuEmail =
+						token.verifiedRvuEmail === true && isRvuEmailAddress(normalizedEmail)
+				}
 			}
 
 			return token
@@ -105,6 +123,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 				session.user.id = typeof token.id === "string" ? token.id : ""
 				session.user.role = (typeof token.role === "string" ? token.role : "MEMBER") as Role
 				session.user.image = typeof token.picture === "string" ? token.picture : session.user.image
+				session.user.verifiedRvuEmail = token.verifiedRvuEmail === true
 			}
 
 			return session

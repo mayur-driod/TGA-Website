@@ -15,6 +15,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Team", href: "/admin/team" },
   { label: "Events", href: "/admin/events" },
   { label: "Create event", href: "/admin/events/new" },
+  { label: "QR generator", href: "/admin/qr-generator" },
   { label: "Blog", href: "/admin/blog", requiresBlog: true },
   { label: "Users", href: "/admin/users", requiresAdmin: true },
 ]

@@ -6,6 +6,7 @@ declare module "next-auth" {
     user: {
       id: string
       role: Role
+      verifiedRvuEmail: boolean
     } & DefaultSession["user"]
   }
 }
@@ -14,5 +15,6 @@ declare module "@auth/core/jwt" {
   interface JWT {
     id?: string
     role?: Role
+    verifiedRvuEmail?: boolean
   }
 }

@@ -696,7 +696,14 @@ File: `src/components/sections/StatsBar.tsx`
 Horizontal grid: `grid-cols-2 md:grid-cols-4`. Each cell is separated by a 1px border. Centered text.
 
 ### Data
-Import `STATS` from constants. Each stat:
+Load each homepage figure from its source rather than hard-coding it:
+- Active participants: admin-managed homepage metric; leave unset until a verified figure is entered.
+- Events conducted: count events with `COMPLETED` status.
+- Species documented: iNaturalist project species total, matching the biodiversity dashboard.
+- Core partner organisations: derive from the configured partner list.
+- If a live source is unavailable, show an unavailable marker rather than a stale number.
+
+The admin overview lets maintainers and admins set the active-participant count. Each stat:
 - Number: `text-3xl font-medium text-forest-600`
 - Suffix: same style, inline
 - Label: `text-sm text-muted-foreground`

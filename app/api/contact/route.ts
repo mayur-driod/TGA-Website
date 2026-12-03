@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
-import nodemailer from "nodemailer"
 import { z } from "zod"
 
 import { CONTACT_EMAIL, SITE_NAME, SITE_URL } from "@/lib/constants"
+import { getEmailTransport, requireEmailFrom } from "@/lib/email"
 
 const contactSchema = z.object({
   name: z.string().trim().min(2).max(100),
@@ -247,13 +247,13 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  const smtpHost = process.env.AUTH_SMTP_HOST
-  const smtpPort = Number(process.env.AUTH_SMTP_PORT ?? "587")
-  const smtpUser = process.env.AUTH_SMTP_USER
-  const smtpPass = process.env.AUTH_SMTP_PASS
-  const emailFrom = process.env.AUTH_EMAIL_FROM || smtpUser
-
-  if (!smtpHost || !smtpUser || !smtpPass || !emailFrom) {
+  let emailFrom: string
+  let transporter: ReturnType<typeof getEmailTransport>
+  try {
+    emailFrom = requireEmailFrom()
+    transporter = getEmailTransport()
+  } catch (error) {
+    console.error("Contact email is not configured.", error)
     return NextResponse.json(
       {
         ok: false,
@@ -270,16 +270,6 @@ export async function POST(request: NextRequest) {
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: "Asia/Kolkata",
-  })
-
-  const transporter = nodemailer.createTransport({
-    host: smtpHost,
-    port: smtpPort,
-    secure: smtpPort === 465,
-    auth: {
-      user: smtpUser,
-      pass: smtpPass,
-    },
   })
 
   const subjectSuffix =

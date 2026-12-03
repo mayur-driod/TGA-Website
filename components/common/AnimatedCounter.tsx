@@ -63,7 +63,10 @@ export default function AnimatedCounter({
     }
   }, [duration, isSplashDone, isVisible, value])
 
-  const label = useMemo(() => `${count}${suffix}`, [count, suffix])
+  const label = useMemo(
+    () => `${count.toLocaleString("en-IN")}${suffix}`,
+    [count, suffix],
+  )
 
   return <span ref={ref}>{label}</span>
 }
