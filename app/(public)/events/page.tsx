@@ -1,26 +1,28 @@
+import Link from "next/link"
+
 import EventCard from "@/components/cards/EventCard"
 import PageHeader from "@/components/common/PageHeader"
-import eventsData from "@/data/events.json"
-import type { Event } from "@/lib/types"
+import { db } from "@/lib/db"
+import { getEventAvailability } from "@/lib/events/presentation"
 
-function splitEvents(events: Event[]) {
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-
-  const upcoming = events
-    .filter((event) => new Date(event.date).getTime() >= today.getTime())
-    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-
-  const past = events
-    .filter((event) => new Date(event.date).getTime() < today.getTime())
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-
-  return { upcoming, past }
+type Props = {
+  searchParams: Promise<{ tab?: string }>
 }
 
-export default function EventsPage() {
-  const events = eventsData as Event[]
-  const { upcoming, past } = splitEvents(events)
+export default async function EventsPage({ searchParams }: Props) {
+  const { tab } = await searchParams
+  const selectedTab = tab === "past" ? "past" : "upcoming"
+  const now = new Date()
+  const events = await db.event.findMany({
+    where: { status: { in: ["PUBLISHED", "COMPLETED"] } },
+    orderBy: { startAt: selectedTab === "past" ? "desc" : "asc" },
+  })
+  const availability = await getEventAvailability(events.map((event) => event.id))
+  const visibleEvents = events.filter((event) =>
+    selectedTab === "past"
+      ? event.status === "COMPLETED" || event.startAt < now
+      : event.status === "PUBLISHED" && event.startAt >= now
+  )
 
   return (
     <>
@@ -30,37 +32,38 @@ export default function EventsPage() {
       />
 
       <section className="mx-auto w-full max-w-7xl px-4 py-10 md:px-8 lg:px-12">
-        <div>
-          <h2 className="text-2xl font-semibold tracking-tight text-foreground">Upcoming events</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Publicly viewable for everyone. Sign in only when you want to register.</p>
-          {upcoming.length > 0 ? (
-            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {upcoming.map((event) => (
-                <EventCard key={event.id} event={event} />
-              ))}
-            </div>
-          ) : (
-            <p className="mt-4 rounded-lg border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
-              No upcoming events right now.
-            </p>
-          )}
-        </div>
+        <nav className="mb-6 flex w-fit gap-1 rounded-lg bg-muted p-1" aria-label="Event time period">
+          <Link
+            href="/events"
+            aria-current={selectedTab === "upcoming" ? "page" : undefined}
+            className={`rounded-md px-4 py-2 text-sm font-medium ${selectedTab === "upcoming" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+          >
+            Upcoming
+          </Link>
+          <Link
+            href="/events?tab=past"
+            aria-current={selectedTab === "past" ? "page" : undefined}
+            className={`rounded-md px-4 py-2 text-sm font-medium ${selectedTab === "past" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+          >
+            Past
+          </Link>
+        </nav>
 
-        <div className="mt-10">
-          <h2 className="text-2xl font-semibold tracking-tight text-foreground">Past events</h2>
-          <p className="mt-1 text-sm text-muted-foreground">A timeline of recent birdwalks, talks, cleanups, and workshops.</p>
-          {past.length > 0 ? (
-            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {past.map((event) => (
-                <EventCard key={event.id} event={event} />
-              ))}
-            </div>
-          ) : (
-            <p className="mt-4 rounded-lg border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
-              Past events will appear here as we archive completed activities.
-            </p>
-          )}
-        </div>
+        {visibleEvents.length ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {visibleEvents.map((event) => (
+              <EventCard
+                key={event.id}
+                event={event}
+                spotsLeft={availability.get(event.id)?.spotsLeft ?? null}
+              />
+            ))}
+          </div>
+        ) : (
+          <p className="rounded-lg border border-border bg-card px-4 py-3 text-sm text-muted-foreground" role="status">
+            {selectedTab === "past" ? "Past events will appear here as they are completed." : "No upcoming events right now."}
+          </p>
+        )}
       </section>
     </>
   )

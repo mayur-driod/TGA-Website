@@ -1,9 +1,15 @@
 import type { Role } from "@prisma/client"
 
-import { RVU_EMAIL_DOMAIN } from "@/lib/constants"
-
 export const Permissions = {
   canManageEvents: (role: Role) => role === "MAINTAINER" || role === "ADMIN",
+
+  canViewEventRegistrations: (role: Role) => role === "MAINTAINER" || role === "ADMIN",
+
+  canExportEventRegistrations: (role: Role) => role === "MAINTAINER" || role === "ADMIN",
+
+  canCheckInAttendees: (role: Role) => role === "MAINTAINER" || role === "ADMIN",
+
+  canDeleteEvents: (role: Role) => role === "ADMIN",
 
   canManageTeam: (role: Role) => role === "MAINTAINER" || role === "ADMIN",
 
@@ -12,12 +18,4 @@ export const Permissions = {
   canManageUsers: (role: Role) => role === "ADMIN",
 
   canManageRoles: (role: Role) => role === "ADMIN",
-
-  canRegisterForEvent: (email: string, eventRequiresRvu: boolean) => {
-    if (!eventRequiresRvu) {
-      return true
-    }
-
-    return email.toLowerCase().endsWith(RVU_EMAIL_DOMAIN)
-  },
 }

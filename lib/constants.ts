@@ -4,7 +4,6 @@ import type {
   NavItem,
   ParentOrganisation,
   Partner,
-  StatItem,
 } from "@/lib/types"
 
 export const SITE_NAME = "The Green Alliance"
@@ -24,13 +23,6 @@ export const NAV_LINKS: NavItem[] = [
   { label: "Biodiversity", href: "/biodiversity" },
   { label: "Team", href: "/team" },
   { label: "Contact", href: "/#contact" },
-]
-
-export const STATS: StatItem[] = [
-  { value: 120, suffix: "+", label: "Active members" },
-  { value: 48, suffix: "", label: "Events conducted" },
-  { value: 200, suffix: "+", label: "Species documented" },
-  { value: 2, suffix: "", label: "Core partner organisations" },
 ]
 
 export const PARTNERS: Partner[] = [

@@ -25,7 +25,21 @@ enum EventCategory {
 enum RegistrationStatus {
   PENDING
   CONFIRMED
+  WAITLISTED
   CANCELLED
+  CHECKED_IN
+}
+
+enum EventVisibility {
+  PUBLIC
+  RVU_ONLY
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+  COMPLETED
 }
 
 model User {
@@ -43,6 +57,7 @@ model User {
   registrations EventRegistration[]
   blogPosts     BlogPost[]
   eventsCreated Event[]   @relation("EventCreator")
+  eventAuditLogs EventAuditLog[]
 
   @@map("users")
 }
@@ -87,51 +102,75 @@ model VerificationToken {
 }
 
 model Event {
-  id               String        @id @default(cuid())
-  slug             String        @unique
-  title            String
-  description      String
-  longDescription  String?       @db.Text
-  date             DateTime
-  endDate          DateTime?
-  timeLabel        String?
-  location         String
-  category         EventCategory @default(OTHER)
-  spotsTotal       Int?
-  imageUrl         String?
-  tags             String[]      @default([])
+  id                    String          @id @default(cuid())
+  slug                  String          @unique
+  title                 String
+  description           String          @db.Text
+  longDescription       String?         @db.Text
+  startAt               DateTime
+  endAt                 DateTime?
+  venue                 String?
+  onlineUrl             String?
+  category              EventCategory   @default(OTHER)
+  capacity              Int?
+  coverImageUrl         String?
+  tags                  String[]        @default([])
+  visibility            EventVisibility @default(RVU_ONLY)
+  status                EventStatus     @default(DRAFT)
+  registrationOpensAt   DateTime?
+  registrationClosesAt  DateTime?
+  confirmationMessage   String          @default("") @db.Text
+  waitlistEnabled       Boolean         @default(true)
+  customQuestions       Json            @default("[]")
+  isFeatured            Boolean         @default(false)
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+  createdById           String?
 
-  requiresRvuEmail Boolean       @default(true)
-  requiresAuth     Boolean       @default(true)
+  registrations EventRegistration[]
+  auditLogs     EventAuditLog[]
+  createdBy     User?              @relation("EventCreator", fields: [createdById], references: [id], onDelete: SetNull)
 
-  isFeatured       Boolean       @default(false)
-  isPublished      Boolean       @default(false)
-  isPast           Boolean       @default(false)
-
-  externalFormUrl  String?
-
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
-  createdById      String?
-
-  registrations    EventRegistration[]
-  createdBy        User?         @relation("EventCreator", fields: [createdById], references: [id], onDelete: SetNull)
-
+  @@index([status, startAt])
   @@map("events")
 }
 
 model EventRegistration {
-  id        String             @id @default(cuid())
-  userId    String
-  eventId   String
-  status    RegistrationStatus @default(CONFIRMED)
-  createdAt DateTime           @default(now())
+  id                String             @id @default(cuid())
+  userId            String?
+  eventId           String
+  name              String
+  email             String
+  phone             String?
+  organization      String?
+  source            String?
+  answers           Json?
+  status            RegistrationStatus @default(CONFIRMED)
+  cancellationToken String             @unique
+  checkedInAt       DateTime?
+  createdAt         DateTime           @default(now())
 
-  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  event Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
 
-  @@unique([userId, eventId])
+  @@unique([eventId, email])
+  @@index([eventId, status, createdAt])
   @@map("event_registrations")
+}
+
+model EventAuditLog {
+  id        String   @id @default(cuid())
+  eventId   String
+  actorId   String?
+  action    String
+  details   Json?
+  createdAt DateTime @default(now())
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([eventId, createdAt])
+  @@map("event_audit_logs")
 }
 
 model BlogPost {
@@ -162,4 +201,12 @@ model TeamContent {
   updatedAt DateTime @updatedAt
 
   @@map("team_content")
+}
+
+model HomepageStats {
+  id                 String   @id @default("main")
+  activeParticipants Int?
+  updatedAt          DateTime @updatedAt
+
+  @@map("homepage_stats")
 }

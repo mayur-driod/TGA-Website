@@ -271,12 +271,6 @@ export interface ActivityItem {
   href: string
 }
 
-export interface StatItem {
-  value: number
-  suffix: string
-  label: string
-}
-
 export interface Partner {
   name: string
   shortName: string
